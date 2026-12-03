@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Iterator
 import httpx
+from .models import CurrentOrganization
 from .types import Envelope, Shipment, Transaction, ListParams, ShipmentsListResponse, AddressesListResponse, ProviderAccountsListResponse, ParcelTemplatesListResponse, WebhooksListResponse, CitiesListResponse, DistrictsListResponse
 from .requests import CreateShipmentRequest, UpdatePackageRequest, CreateAddressRequest
 from .version import default_user_agent
@@ -368,5 +369,9 @@ class GeliverClient:
         return DistrictsListResponse.model_validate({**data, "data": data.get("data", [])})
 
     # ---- organizations ----
+    def get_current_organization(self) -> CurrentOrganization:
+        """Get the organization and default sender address IDs for this API token."""
+        return CurrentOrganization.model_validate(self._request("GET", "/organizations/me"))
+
     def get_balance(self, organization_id: str) -> dict:
         return self._request("GET", f"/organizations/{organization_id}/balance")

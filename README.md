@@ -48,6 +48,8 @@ Yeni gönderide alıcı için `recipientAddressID` veya satır içi `recipientAd
 
 ## Hızlı Başlangıç
 
+API token’ının bağlı olduğu organizasyonu `org = client.get_current_organization()` ile alabilirsiniz. `org.organizationID` organizasyonun kimliğidir. Varsayılan gönderici adresi tanımlı değilse `org.defaultSenderAddressID` değeri `None` olur.
+
 ```python
 from geliver import GeliverClient, ClientOptions
 
