@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `0.5.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `0.5.0`.
+- Türkçe: Bu değişiklikler `0.6.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `0.6.0`.
 
 ## Türkçe
+
+### 0.6.0
+
+- `get_current_organization()` API token’ına bağlı organizasyonun kimliğini ve varsa varsayılan gönderici adresinin kimliğini döndürür.
 
 ### 0.5.0
 
@@ -33,6 +37,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `accept_offer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 0.6.0
+
+- `get_current_organization()` returns the organization ID for the API token and the default sender address ID, if configured.
 
 ### 0.5.0
 
