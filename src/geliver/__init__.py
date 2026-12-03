@@ -7,6 +7,7 @@ from .requests import *
 __all__ = [
     "GeliverClient",
     "ClientOptions",
+    "CurrentOrganization",
     "Shipment",
     "Transaction",
     "verify_webhook",

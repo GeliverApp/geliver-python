@@ -4,6 +4,11 @@ from typing import Optional, List, Dict
 from decimal import Decimal
 from enum import Enum
 from pydantic import BaseModel, Field
+class CurrentOrganization(BaseModel):
+    """CurrentOrganization model"""
+    organizationID: str = Field(description="ID of the organization associated with the API token.")
+    defaultSenderAddressID: Optional[str] = Field(description="ID of the default sender address, or null if none is configured.")
+
 class Address(BaseModel):
     """Address model"""
     address1: Optional[str] = None
