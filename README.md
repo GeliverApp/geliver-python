@@ -233,24 +233,23 @@ print(getattr(tx.shipment, 'id', None))  # return shipment id, API döndürüyor
 
 ## Webhooklar
 
+Webhook oluşturma yanıtındaki `data.secret` yalnızca bir kez döner. Bu değeri alıcıda `GELIVER_WEBHOOK_SECRET` olarak saklayın. Doğrulama varsayılan olarak açıktır. Eski alıcı kodunda doğrulamayı kapatan seçeneği kaldırın. JSON'u ayrıştırmadan önce ham gövdeyi doğrulayın. SDK, `X-Geliver-Timestamp`, `X-Geliver-Delivery-Id` ve `X-Geliver-Signature` başlıklarıyla HMAC-SHA256 imzasını ve ±5 dakikalık zaman aralığını kontrol eder.
+
+İmzalanan veri, UTF-8 olarak kodlanmış `timestamp + "." + deliveryID + "."` öneki ile ham gövde baytlarının birleşimidir. Anahtar `data.secret` metninin UTF-8 baytlarıdır. Backend sonucu `v1=<hex>` biçiminde gönderir. Geçersiz imzayı 401 ile reddedin. İmzasız eski bir aboneliği imzalı kullanmak için yeniden oluşturun.
+
+**Tekrar teslimat (idempotency).** Geliver aynı teslimatı yeniden gönderdiğinde `X-Geliver-Delivery-Id` değeri değişmez. İmzayı doğruladıktan sonra bu ID için işlemi zaten tamamladıysanız işlemi tekrarlamadan 2xx dönün. Geçici bir hata işlemin tamamlanmasını engellerse 5xx dönün ve bir sonraki denemede teslimatı yeniden işleyin.
+
 ```python
-from fastapi import FastAPI, Request
-from geliver import verify_webhook, WebhookUpdateTrackingRequest
-
-app = FastAPI()
-
-@app.post("/webhooks/geliver")
-async def webhook(req: Request):
-    body = await req.body()
-    ok = verify_webhook(body, req.headers, enable_verification=False)
-    if not ok:
-        return {"status": "invalid"}
-    evt = WebhookUpdateTrackingRequest.model_validate_json(body.decode("utf-8"))
-    if evt.event == "TRACK_UPDATED":
-        shipment = evt.data
-        print("Tracking update:", shipment.trackingUrl, shipment.trackingNumber)
-    return {"status": "ok"}
+body = await req.body()
+if not verify_webhook(body, req.headers, secret=secret):
+    raise HTTPException(status_code=401)
+delivery_id = req.headers["X-Geliver-Delivery-Id"]
+event = WebhookUpdateTrackingRequest.model_validate_json(body)
 ```
+
+[Webhook alıcısı örneği](examples/webhook_server.py)
+
+Kayıtlı aboneliğe imzalı test göndermek için `client.test_webhook_by_id(webhook_id)` çağrısını kullanın. Yalnızca tür ve URL ile yapılan test imzasız gönderilir.
 
 ### Webhookları Yönetme
 
