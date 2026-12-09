@@ -14,8 +14,8 @@ async def webhook(req: Request):
     if not verify_webhook(body, req.headers, secret=secret):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
     delivery_id = req.headers["X-Geliver-Delivery-Id"]
-    # Insert delivery_id under a unique key and apply the update in one DB transaction.
-    # A committed duplicate gets 2xx. Roll back transient failures and return 5xx.
+    # If processing for delivery_id already succeeded, return 2xx without repeating it.
+    # On a transient failure, return 5xx so the same delivery can be retried.
     evt = WebhookUpdateTrackingRequest.model_validate_json(body)
     if evt.event == "TRACK_UPDATED":
         shipment = evt.data
