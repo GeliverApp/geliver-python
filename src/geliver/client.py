@@ -293,6 +293,10 @@ class GeliverClient:
     def delete_webhook(self, webhook_id: str) -> dict:
         return self._request("DELETE", f"/webhook/{webhook_id}")
 
+    def test_webhook_by_id(self, webhook_id: str) -> dict:
+        """Send a test with the stored subscription's signing settings."""
+        return self._request("PUT", "/webhook", json_body={"id": webhook_id})
+
     def test_webhook(self, type: str, url: str) -> dict:
         return self._request("PUT", "/webhook", json_body={"type": type, "url": url})
 
