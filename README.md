@@ -138,12 +138,11 @@ if pre_html_url:
         f.write(client.download_responsive_label_by_url(shipment.responsiveLabelURL))
 
 # Teklifler create yanıtındaki offers alanında gelir
-offers = getattr(shipment, "offers", None)
-if not offers or not offers.get("cheapest"):
+offers = shipment.offers
+if not offers or not offers.cheapest or not offers.cheapest.id:
     raise RuntimeError("Teklifler hazır değil; GET /shipments çağrısı ile tekrar kontrol edin.")
 
-cheapest = offers["cheapest"]
-tx = client.accept_offer(cheapest["id"])  # purchase label
+tx = client.accept_offer(offers.cheapest.id)  # purchase label
 print('Barcode:', getattr(tx.shipment, 'barcode', None))
 print('Label URL:', getattr(tx.shipment, 'labelURL', None))
 print('Tracking URL:', getattr(tx.shipment, 'trackingUrl', None)) # Bu alan bazı firmalarda gönderici şubesine teslimden veya kurye sizden teslim aldıktan sonra dolar. Bu sebeple webhook kullarak bu alanı alabilirsiniz.
@@ -180,8 +179,8 @@ for _ in range(5):
     import time; time.sleep(1)
     client.get_shipment(shipment.id)
 final = client.get_shipment(shipment.id)
-ts = getattr(final, 'trackingStatus', None)
-print('Final status:', ts.get('trackingStatusCode') if ts else None, ts.get('trackingSubStatusCode') if ts else None)
+ts = final.trackingStatus
+print('Final status:', ts.trackingStatusCode if ts else None, ts.trackingSubStatusCode if ts else None)
 ```
 
 ---
@@ -269,8 +268,8 @@ webhooks = client.list_webhooks()
 
 ```python
 s = client.get_shipment(shipment.id)
-ts = getattr(s, 'trackingStatus', None)
-print('Status:', ts.get('trackingStatusCode') if ts else None, ts.get('trackingSubStatusCode') if ts else None)
+ts = s.trackingStatus
+print('Status:', ts.trackingStatusCode if ts else None, ts.trackingSubStatusCode if ts else None)
 ```
 
 ### Gönderi Listeleme, Getir, Güncelle, İptal, Klonla
@@ -289,8 +288,9 @@ for shipment in resp.data or []:
 
 # Getir
 fetched = client.get_shipment("SHIPMENT_ID")
-ts = getattr(fetched, "trackingStatus", {}) or {}
-print("Tracking:", ts.get("trackingStatusCode"), ts.get("trackingSubStatusCode"))
+ts = fetched.trackingStatus
+if ts:
+    print("Tracking:", ts.trackingStatusCode, ts.trackingSubStatusCode)
 
 # Paket güncelle (eni, boyu, yüksekliği ve ağırlığı string gönderin)
 client.update_package(fetched.id, {

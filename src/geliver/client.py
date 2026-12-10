@@ -54,7 +54,7 @@ class GeliverClient:
         self._client = httpx.Client(base_url=self._base_url, headers=headers, timeout=self._timeout)
 
     # ---- low-level ----
-    def _request(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None, json_body: Any = None) -> Any:
+    def _request(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None, json_body: Any = None, list_response: bool = False) -> Any:
         attempt = 0
         while True:
             try:
@@ -82,12 +82,15 @@ class GeliverClient:
                 addl = payload.get("additionalMessage") if isinstance(payload, dict) else None
                 raise GeliverError(message or f"HTTP {res.status_code}", status=res.status_code, code=code, additional_message=addl, response_body=payload)
 
-            data: Any
             try:
                 raw = res.json()
+                if list_response and isinstance(raw, list):
+                    return {"data": raw}
                 env = Envelope.model_validate(raw)
                 if env.result is False:
                     raise GeliverError(env.message or 'API error', code=env.code, additional_message=env.additionalMessage, response_body=env.model_dump())
+                if list_response:
+                    return {"data": [], **raw}
                 # If this is a paginated/list envelope, callers expect the full envelope
                 # (limit/page/totalRows/totalPages + data list).
                 if env.limit is not None or env.page is not None or env.totalRows is not None or env.totalPages is not None:
@@ -130,14 +133,14 @@ class GeliverClient:
 
     def list_shipments(self, params: Optional[ListParams] = None) -> ShipmentsListResponse:
         p = params.model_dump(exclude_none=True) if isinstance(params, ListParams) else (params or {})
-        data = self._request("GET", "/shipments", params=p)
-        return ShipmentsListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/shipments", params=p, list_response=True)
+        return ShipmentsListResponse.model_validate(data)
 
     def iter_shipments(self, params: Optional[ListParams] = None) -> Iterator[Shipment]:
         p = params.model_dump(exclude_none=True) if isinstance(params, ListParams) else (params or {})
         page = 1
         while True:
-            resp = self._request("GET", "/shipments", params={**p, "page": page})
+            resp = self._request("GET", "/shipments", params={**p, "page": page}, list_response=True)
             items = resp.get("data", [])
             for it in items:
                 yield Shipment.model_validate(it)
@@ -268,8 +271,8 @@ class GeliverClient:
 
     def list_addresses(self, is_recipient_address: bool | None = None, limit: int | None = None, page: int | None = None) -> AddressesListResponse:
         params = {"isRecipientAddress": is_recipient_address, "limit": limit, "page": page}
-        data = self._request("GET", "/addresses", params={k: v for k, v in params.items() if v is not None})
-        return AddressesListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/addresses", params={k: v for k, v in params.items() if v is not None}, list_response=True)
+        return AddressesListResponse.model_validate(data)
 
     def get_address(self, address_id: str) -> Address:  # type: ignore[name-defined]
         from .models import Address as AddressModel  # avoid circular import hints
@@ -287,8 +290,8 @@ class GeliverClient:
         return self._request("POST", "/webhook", json_body=payload)
 
     def list_webhooks(self) -> WebhooksListResponse:
-        data = self._request("GET", "/webhook")
-        return WebhooksListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/webhook", list_response=True)
+        return WebhooksListResponse.model_validate(data)
 
     def delete_webhook(self, webhook_id: str) -> dict:
         return self._request("DELETE", f"/webhook/{webhook_id}")
@@ -332,8 +335,8 @@ class GeliverClient:
         return self._request("POST", "/parceltemplates", json_body=body)
 
     def list_parcel_templates(self) -> ParcelTemplatesListResponse:
-        data = self._request("GET", "/parceltemplates")
-        return ParcelTemplatesListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/parceltemplates", list_response=True)
+        return ParcelTemplatesListResponse.model_validate(data)
 
     def delete_parcel_template(self, template_id: str) -> dict:
         return self._request("DELETE", f"/parceltemplates/{template_id}")
@@ -353,8 +356,8 @@ class GeliverClient:
 
     # ---- providers ----
     def list_provider_accounts(self) -> ProviderAccountsListResponse:
-        data = self._request("GET", "/provideraccounts")
-        return ProviderAccountsListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/provideraccounts", list_response=True)
+        return ProviderAccountsListResponse.model_validate(data)
 
     def create_provider_account(self, body: dict) -> dict:
         return self._request("POST", "/provideraccounts", json_body=body)
@@ -365,12 +368,12 @@ class GeliverClient:
 
     # ---- geo ----
     def list_cities(self, country_code: str) -> CitiesListResponse:
-        data = self._request("GET", "/cities", params={"countryCode": country_code})
-        return CitiesListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/cities", params={"countryCode": country_code}, list_response=True)
+        return CitiesListResponse.model_validate(data)
 
     def list_districts(self, country_code: str, city_code: str) -> DistrictsListResponse:
-        data = self._request("GET", "/districts", params={"countryCode": country_code, "cityCode": city_code})
-        return DistrictsListResponse.model_validate({**data, "data": data.get("data", [])})
+        data = self._request("GET", "/districts", params={"countryCode": country_code, "cityCode": city_code}, list_response=True)
+        return DistrictsListResponse.model_validate(data)
 
     # ---- organizations ----
     def get_current_organization(self) -> CurrentOrganization:
