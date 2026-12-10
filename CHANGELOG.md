@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `0.7.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `0.7.0`.
+- Türkçe: Bu değişiklikler `0.8.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `0.8.0`.
 
 ## Türkçe
+
+### 0.8.0
+
+- Liste yanıtları sayfalama bilgileriyle okunur. Gönderilerde takip durumu ve en ucuz teklif kimliği `shipment.trackingStatus.trackingStatusCode` ve `shipment.offers.cheapest.id` alanlarından okunabilir.
 
 ### 0.7.0
 
@@ -42,6 +46,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `accept_offer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 0.8.0
+
+- List methods decode rows and preserve pagination. Read shipment tracking and offers through model attributes such as `shipment.trackingStatus.trackingStatusCode` and `shipment.offers.cheapest.id`.
 
 ### 0.7.0
 

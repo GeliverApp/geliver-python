@@ -27,14 +27,19 @@ def main():
     })
     # Etiket indirme: Teklif kabulünden sonra (Transaction) gelen URL'leri kullanabilirsiniz de; URL'lere her shipment nesnesinin içinden ulaşılır.
 
-    # Teklifler create yanıtındaki offers alanında gelir
-    offers = getattr(shipment, 'offers', None)
-    if not offers or not offers.get("cheapest"):
-        print("Error: No cheapest offer available (henüz hazır değil)")
+    offers = shipment.offers
+    deadline = time.monotonic() + 60
+    while not offers or (offers.percentageCompleted != 100 and not offers.cheapest):
+        if time.monotonic() >= deadline:
+            sys.exit("Teklifler zamanında hazır olmadı.")
+        time.sleep(1)
+        offers = client.get_shipment(shipment.id).offers
+    if not offers.cheapest or not offers.cheapest.id:
+        print("Kabul edilebilecek teklif bulunamadı.")
         sys.exit(1)
 
     try:
-        tx = client.accept_offer(offers["cheapest"]["id"])
+        tx = client.accept_offer(offers.cheapest.id)
     except Exception as e:
         print(f"Accept offer error: {e}")
         # If it's an API error with response details, try to print them
@@ -59,7 +64,7 @@ def main():
     #print("Tracking number (refresh):", getattr(latest, 'trackingNumber', None))
     #ts = getattr(latest, 'trackingStatus', None)
     #if ts:
-    #    print('Status:', ts.get('trackingStatusCode'), ts.get('trackingSubStatusCode'))
+    #    print('Status:', ts.trackingStatusCode, ts.trackingSubStatusCode)
 
     # Etiket indirme: LabelFileType kontrolü
     # Eğer LabelFileType "PROVIDER_PDF" ise, LabelURL'den indirilen PDF etiket kullanılmalıdır.
