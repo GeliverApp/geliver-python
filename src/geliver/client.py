@@ -54,14 +54,19 @@ class GeliverClient:
         self._client = httpx.Client(base_url=self._base_url, headers=headers, timeout=self._timeout)
 
     # ---- low-level ----
-    def _request(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None, json_body: Any = None, list_response: bool = False) -> Any:
+    def _request(
+        self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None,
+        json_body: Any = None, list_response: bool = False, keep_envelope: bool = False,
+    ) -> Any:
+        # A failed write may already have been processed by the server.
+        max_retries = self._max_retries if method == "GET" else 0
         attempt = 0
         while True:
             try:
                 res = self._client.request(method, path, params=params, json=json_body)
             except httpx.TimeoutException as e:
                 attempt += 1
-                if attempt > self._max_retries:
+                if attempt > max_retries:
                     raise e
                 self._backoff(attempt)
                 continue
@@ -73,7 +78,7 @@ class GeliverClient:
                     payload = res.json()
                 except Exception:
                     payload = res.text
-                if self._should_retry(res.status_code) and attempt < self._max_retries:
+                if self._should_retry(res.status_code) and attempt < max_retries:
                     attempt += 1
                     self._backoff(attempt)
                     continue
@@ -89,6 +94,8 @@ class GeliverClient:
                 env = Envelope.model_validate(raw)
                 if env.result is False:
                     raise GeliverError(env.message or 'API error', code=env.code, additional_message=env.additionalMessage, response_body=env.model_dump())
+                if keep_envelope:
+                    return raw
                 if list_response:
                     return {"data": [], **raw}
                 # If this is a paginated/list envelope, callers expect the full envelope
@@ -116,11 +123,10 @@ class GeliverClient:
         """Create a shipment with a recipient address; sender defaults to the organization's address.
         Returns a typed Shipment model.
         """
-        payload = body.model_dump(exclude_none=True) if hasattr(body, 'model_dump') else body
+        payload = body.model_dump(exclude_none=True) if hasattr(body, 'model_dump') else dict(body)
         _validate_shipment_addresses(payload)
-        if isinstance(payload.get("order"), dict):
-            if not payload["order"].get("sourceCode"):
-                payload["order"]["sourceCode"] = "SDK"
+        if isinstance(payload.get("order"), dict) and not payload["order"].get("sourceCode"):
+            payload["order"] = {**payload["order"], "sourceCode": "SDK"}
         if isinstance(payload.get('recipientAddress'), dict) and not payload['recipientAddress'].get('phone'):
             raise ValueError('recipientAddress.phone is required')
         for key in ("length","width","height","weight"):
@@ -150,7 +156,7 @@ class GeliverClient:
             page += 1
 
     def update_package(self, shipment_id: str, body: Any) -> Shipment:
-        payload = body.model_dump(exclude_none=True) if hasattr(body, 'model_dump') else body
+        payload = body.model_dump(exclude_none=True) if hasattr(body, 'model_dump') else dict(body)
         for key in ("length","width","height","weight"):
             if key in payload and payload[key] is not None:
                 payload[key] = str(payload[key])
@@ -207,7 +213,7 @@ class GeliverClient:
 
         _validate_shipment_addresses(payload)
         if isinstance(payload.get("order"), dict) and not payload["order"].get("sourceCode"):
-            payload["order"]["sourceCode"] = "SDK"
+            payload["order"] = {**payload["order"], "sourceCode": "SDK"}
         if isinstance(payload.get('recipientAddress'), dict) and not payload['recipientAddress'].get('phone'):
             raise ValueError('recipientAddress.phone is required')
         for key in ("length","width","height","weight"):
@@ -381,4 +387,4 @@ class GeliverClient:
         return CurrentOrganization.model_validate(self._request("GET", "/organizations/me"))
 
     def get_balance(self, organization_id: str) -> dict:
-        return self._request("GET", f"/organizations/{organization_id}/balance")
+        return self._request("GET", f"/organizations/{organization_id}/balance", keep_envelope=True)
