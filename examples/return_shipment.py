@@ -18,19 +18,20 @@ def main():
     print("Return shipment:", returned.id)
     print("Label is not purchased yet. This example waits for offers and buys it with accept_offer().")
 
-    current = returned
-    offers = getattr(current, "offers", None)
-    deadline = time.time() + 60
-    while not offers or not offers.get("cheapest"):
-        if time.time() >= deadline:
+    offers = returned.offers
+    deadline = time.monotonic() + 60
+    while not offers or (offers.percentageCompleted != 100 and not offers.cheapest):
+        if time.monotonic() >= deadline:
             print("Timed out waiting for return offers.")
             raise SystemExit(1)
-        print("Waiting offers...", (offers or {}).get("percentageCompleted", 0), "%")
+        print("Waiting offers...", offers.percentageCompleted if offers else 0, "%")
         time.sleep(1)
-        current = client.get_shipment(returned.id)
-        offers = getattr(current, "offers", None)
+        offers = client.get_shipment(returned.id).offers
 
-    tx = client.accept_offer(offers["cheapest"]["id"])
+    if not offers.cheapest or not offers.cheapest.id:
+        sys.exit("No offer available for this return.")
+
+    tx = client.accept_offer(offers.cheapest.id)
     print("Transaction:", tx.id)
     print("Purchased return shipment:", getattr(tx.shipment, "id", None))
 
