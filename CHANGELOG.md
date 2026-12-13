@@ -6,10 +6,16 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `0.8.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `0.8.0`.
+- Türkçe: Bu değişiklikler `0.8.1` sürümü için hazırlandı.
+- English: These changes are prepared for version `0.8.1`.
 
 ## Türkçe
+
+### 0.8.1
+
+- Bakiye sorgusu hem bakiye hem de borç tutarını döndürür.
+- HTTP istemcisi yalnızca GET isteklerini otomatik tekrarlar.
+- Gönderi ve işlem isteklerinde sipariş, kargo hesabı ve kapıda ödeme alanları korunur. Gönderi yanıtları artık SDK’dan içe aktarılan `Shipment` tipini kullanır ve `order.itemIDs` listesini okur.
 
 ### 0.8.0
 
@@ -46,6 +52,12 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `accept_offer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 0.8.1
+
+- Organization balance requests return both balance and debt.
+- Automatic retries apply only to GET requests.
+- Shipment and transaction requests retain order, provider account and payment-on-delivery fields. Responses use the exported `Shipment` type and read `order.itemIDs` as a list.
 
 ### 0.8.0
 

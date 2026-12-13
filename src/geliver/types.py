@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any, Optional
 from pydantic import BaseModel
-from .models import Address as AddressModel, City as CityModel, District as DistrictModel, OfferList, Tracking
+from .models import Address as AddressModel, City as CityModel, District as DistrictModel, Shipment
 
 
 class ProviderAccountModel(BaseModel):
@@ -39,22 +39,6 @@ class Envelope(BaseModel):
     totalRows: Optional[int] = None
     totalPages: Optional[int] = None
     data: Any = None
-
-
-class Shipment(BaseModel):
-    id: str
-    statusCode: Optional[str] = None
-    trackingNumber: Optional[str] = None
-    trackingUrl: Optional[str] = None
-    labelURL: Optional[str] = None
-    acceptedOfferID: Optional[str] = None
-    createdAt: Optional[str] = None
-    updatedAt: Optional[str] = None
-    trackingStatus: Optional[Tracking] = None
-    offers: Optional[OfferList] = None
-    # allow extra
-    class Config:
-        extra = "allow"
 
 
 class Transaction(BaseModel):

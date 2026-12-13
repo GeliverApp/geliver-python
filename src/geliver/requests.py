@@ -1,6 +1,6 @@
 from __future__ import annotations
 from typing import Optional, Union
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from .models import Address
 
 
@@ -20,8 +20,23 @@ class CreateAddressRequest(BaseModel):
     isRecipientAddress: Optional[bool] = None
 
 
+class OrderRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
+
+    orderNumber: str
+    sourceCode: Optional[str] = None
+    sourceIdentifier: Optional[str] = None
+    totalAmount: Optional[str] = None
+    totalAmountCurrency: Optional[str] = None
+
+
 class CreateShipmentRequestBase(BaseModel):
-    sourceCode: str
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
+    sourceCode: Optional[str] = None
+    order: Optional[OrderRequest] = None
+    providerAccountID: Optional[str] = None
+    productPaymentOnDelivery: Optional[bool] = None
     senderAddressID: Optional[str] = None
     senderAddress: Optional[Address] = None
     length: Optional[str] = None
@@ -47,6 +62,8 @@ CreateShipmentRequest = Union[CreateShipmentWithRecipientID, CreateShipmentWithR
 
 
 class UpdatePackageRequest(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     height: Optional[str] = None
     width: Optional[str] = None
     length: Optional[str] = None

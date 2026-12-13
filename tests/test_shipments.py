@@ -6,6 +6,31 @@ from geliver import GeliverClient, ClientOptions, CreateShipmentWithRecipientID,
 
 
 class ShipmentsTests(unittest.TestCase):
+    def test_typed_order_and_payment_fields_reach_both_endpoints(self):
+        sent = []
+
+        def handler(request):
+            sent.append(json.loads(request.content))
+            return httpx.Response(200, json={"result": True, "data": {"id": "s", "offerID": "o"}})
+
+        client = GeliverClient(ClientOptions(token="test"))
+        self.addCleanup(client._client.close)
+        client._client._transport = httpx.MockTransport(handler)
+        body = CreateShipmentWithRecipientID(
+            recipientAddressID="customer", providerAccountID="account",
+            productPaymentOnDelivery=True, order={"orderNumber": "123", "totalAmount": 12.5},
+            weight=0.75,
+        )
+        client.create_shipment(body)
+        client.create_transaction(body)
+        self.assertEqual(sent[0]["providerAccountID"], "account")
+        self.assertEqual(sent[1]["providerAccountID"], "account")
+        self.assertNotIn("providerAccountID", sent[1]["shipment"])
+        for payload in (sent[0], sent[1]["shipment"]):
+            self.assertTrue(payload["productPaymentOnDelivery"])
+            self.assertEqual(payload["weight"], "0.75")
+            self.assertEqual(payload["order"], {"orderNumber": "123", "sourceCode": "SDK", "totalAmount": "12.5"})
+
     def test_new_shipment_flows_allow_default_sender_and_require_recipient(self) -> None:
         client = GeliverClient(ClientOptions(token="test"))
         base = {"sourceCode": "SDK", "senderAddressID": "merchant-1", "recipientAddressID": "customer-1"}

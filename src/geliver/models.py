@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Optional, List, Dict
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 class CurrentOrganization(BaseModel):
     """CurrentOrganization model"""
     organizationID: str = Field(description="ID of the organization associated with the API token.")
@@ -165,7 +165,7 @@ class Order(BaseModel):
     buyerShippingCostCurrency: Optional[str] = None
     createdAt: Optional[str] = None
     id: Optional[str] = None
-    itemIDs: Optional[DbStringArray] = None
+    itemIDs: Optional[List[str]] = None
     merchantCode: Optional[str] = None
     notes: Optional[str] = None
     orderCode: Optional[str] = None
@@ -245,6 +245,7 @@ class Parcel(BaseModel):
 
 class Shipment(BaseModel):
     """Shipment model"""
+    model_config = ConfigDict(extra="allow")
     acceptedOffer: Optional[Offer] = None
     acceptedOfferID: Optional[str] = None
     amount: Optional[str] = None

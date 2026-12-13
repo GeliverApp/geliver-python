@@ -2,7 +2,7 @@ import unittest
 
 import httpx
 
-from geliver import ClientOptions, GeliverClient
+from geliver import ClientOptions, GeliverClient, Shipment
 from geliver.client import GeliverError
 
 
@@ -15,6 +15,29 @@ class ListResponseTests(unittest.TestCase):
         self.client._client._transport = httpx.MockTransport(
             lambda _: httpx.Response(200, json=payload)
         )
+
+    def test_failed_purchase_is_not_replayed(self):
+        for failure in (httpx.ReadTimeout("timeout"), httpx.Response(503, json={"message": "Unavailable"})):
+            calls = []
+
+            def handler(request):
+                calls.append(request.method)
+                if isinstance(failure, Exception):
+                    raise failure
+                return failure
+
+            self.client._client._transport = httpx.MockTransport(handler)
+            with self.assertRaises((httpx.ReadTimeout, GeliverError)):
+                self.client.accept_offer("offer")
+            self.assertEqual(calls, ["POST"])
+
+    def test_balance_keeps_debt_and_checks_errors(self):
+        body = {"result": True, "additionalMessage": "Success", "data": "150.75", "debt": "36.20"}
+        self.respond(body)
+        self.assertEqual(self.client.get_balance("org"), body)
+        self.respond({"result": False, "message": "Invalid organization"})
+        with self.assertRaisesRegex(GeliverError, "Invalid organization"):
+            self.client.get_balance("org")
 
     def test_lists_without_pagination(self):
         cases = [
@@ -50,9 +73,12 @@ class ListResponseTests(unittest.TestCase):
         self.respond({"result": True, "data": {
             "id": "shipment-1", "trackingStatus": {"trackingStatusCode": "DELIVERED"},
             "offers": {"percentageCompleted": "100", "cheapest": {"id": "offer-1"}},
+            "order": {"itemIDs": ["item-1"]},
             "customField": "preserved",
         }})
         shipment = self.client.get_shipment("shipment-1")
+        self.assertIsInstance(shipment, Shipment)
+        self.assertEqual(shipment.order.itemIDs, ["item-1"])
         self.assertEqual(shipment.trackingStatus.trackingStatusCode, "DELIVERED")
         self.assertEqual(shipment.offers.percentageCompleted, 100)
         self.assertEqual(shipment.offers.cheapest.id, "offer-1")
